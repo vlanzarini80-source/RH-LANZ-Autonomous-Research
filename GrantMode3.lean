@@ -464,3 +464,91 @@ theorem grant_p2_4a_mode3_no_common_limit
 #print axioms LNZGrant.grant_p2_4a_mode3_no_common_limit
 
 end LNZGrant
+
+namespace LNZGrant
+
+namespace DecayAudit
+
+/-!
+GRANT-P2.4b.1
+Exact geometric decay parameters.
+-/
+
+noncomputable def alpha1 : ℝ :=
+  Real.arctan ((12 : ℝ) / 5)
+
+noncomputable def beta1c : ℝ :=
+  Real.arctan ((11 : ℝ) / 60)
+
+noncomputable def theta3c : ℝ :=
+  Real.arctan
+    ((5 : ℝ) / (4 * Real.sqrt 6))
+
+theorem alpha_ratio_pos :
+    0 < (12 : ℝ) / 5 := by
+  norm_num
+
+theorem beta_ratio_pos :
+    0 < (11 : ℝ) / 60 := by
+  norm_num
+
+theorem sqrt_six_pos :
+    0 < Real.sqrt (6 : ℝ) := by
+  exact LNZGrant.grant_p2_3_sqrt6_pos
+
+theorem theta_denominator_pos :
+    0 < 4 * Real.sqrt (6 : ℝ) := by
+  exact mul_pos (by norm_num) sqrt_six_pos
+
+theorem theta_ratio_pos :
+    0 < (5 : ℝ) / (4 * Real.sqrt 6) := by
+  exact div_pos
+    (by norm_num)
+    theta_denominator_pos
+
+theorem arctan_positive_of_positive
+    (x : ℝ) (hx : 0 < x) :
+    0 < Real.arctan x := by
+  have h := Real.strictMono_arctan hx
+  simpa only [Real.arctan_zero] using h
+
+theorem alpha1_pos :
+    0 < alpha1 := by
+  unfold alpha1
+  exact arctan_positive_of_positive
+    _ alpha_ratio_pos
+
+theorem beta1c_pos :
+    0 < beta1c := by
+  unfold beta1c
+  exact arctan_positive_of_positive
+    _ beta_ratio_pos
+
+theorem theta3c_pos :
+    0 < theta3c := by
+  unfold theta3c
+  exact arctan_positive_of_positive
+    _ theta_ratio_pos
+
+theorem all_decay_parameters_positive :
+    0 < alpha1 ∧
+    0 < beta1c ∧
+    0 < theta3c := by
+  exact
+    ⟨alpha1_pos, beta1c_pos, theta3c_pos⟩
+
+end DecayAudit
+
+end LNZGrant
+
+#print axioms LNZGrant.DecayAudit.alpha_ratio_pos
+#print axioms LNZGrant.DecayAudit.beta_ratio_pos
+#print axioms LNZGrant.DecayAudit.sqrt_six_pos
+#print axioms LNZGrant.DecayAudit.theta_denominator_pos
+#print axioms LNZGrant.DecayAudit.theta_ratio_pos
+#print axioms LNZGrant.DecayAudit.arctan_positive_of_positive
+#print axioms LNZGrant.DecayAudit.alpha1_pos
+#print axioms LNZGrant.DecayAudit.beta1c_pos
+#print axioms LNZGrant.DecayAudit.theta3c_pos
+#print axioms LNZGrant.DecayAudit.all_decay_parameters_positive
+
