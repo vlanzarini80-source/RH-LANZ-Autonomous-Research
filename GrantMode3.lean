@@ -5,13 +5,6 @@ namespace LNZGrant
 
 set_option maxHeartbeats 400000
 
-/-!
-GRANT-P2.4a.1
-Restore complete six-term M3 definition.
-Preserve periodicity, residue identities,
-geometric coefficients and asymptotic audit.
--/
-
 noncomputable def mode3
     (c1 c2 c3 c4 c5 c6 : ℝ)
     (n : ℕ) : ℝ :=
@@ -23,15 +16,11 @@ noncomputable def mode3
     + c5 * Real.cos (3 * x)
     + c6 * Real.sin (3 * x)
 
-/- GRANT-P0.3 -/
-
 theorem mode3_zero
     (c1 c2 c3 c4 c5 c6 : ℝ) :
     mode3 c1 c2 c3 c4 c5 c6 0 =
       c1 + c3 + c5 := by
   simp [mode3]
-
-/- GRANT-P1.1 -/
 
 theorem mode3_angle_shift (n : ℕ) :
     ((n + 4 : ℕ) : ℝ) * Real.pi / 2 =
@@ -39,8 +28,6 @@ theorem mode3_angle_shift (n : ℕ) :
         2 * Real.pi := by
   push_cast
   ring
-
-/- GRANT-P1.2 -/
 
 theorem sin_two_pi_shift (x : ℝ) :
     Real.sin (x + 2 * Real.pi) =
@@ -53,8 +40,6 @@ theorem cos_two_pi_shift (x : ℝ) :
       Real.cos x := by
   rw [Real.cos_add]
   simp [Real.sin_two_pi, Real.cos_two_pi]
-
-/- GRANT-P1.3 -/
 
 theorem mode3_period_four
     (c1 c2 c3 c4 c5 c6 : ℝ)
@@ -79,8 +64,6 @@ theorem mode3_period_four
     ring
   rw [h2, h3]
   simp only [sin_two_pi_shift, cos_two_pi_shift]
-
-/- GRANT-P2.1 -/
 
 theorem grant_p2_1_mode3_one
     (c1 c2 c3 c4 c5 c6 : ℝ) :
@@ -149,8 +132,6 @@ theorem grant_p2_1_mode3_three
   rw [h2, h3, h1]
   simp only [sin_two_pi_shift, cos_two_pi_shift]
   simp [Real.sin_add, Real.cos_add] <;> ring
-
-/- GRANT-P2.2 -/
 
 theorem grant_p2_2_period_iter
     (c1 c2 c3 c4 c5 c6 : ℝ)
@@ -225,8 +206,6 @@ theorem grant_p2_2_odd_gap
   rw [grant_p2_2_residue_one,
       grant_p2_2_residue_three]
   ring
-
-/- GRANT-P2.3a -/
 
 noncomputable def grantQM
     (a b c : ℝ) : ℝ :=
@@ -359,8 +338,6 @@ theorem grant_p2_3_physical_odd_gap
   rw [grant_p2_2_odd_gap]
   exact grant_p2_3_gap_positive
 
-/- GRANT-P2.4a -/
-
 theorem grant_p2_4a_gap_limit
     (f g : ℕ → ℝ)
     (a b : ℝ)
@@ -425,7 +402,78 @@ theorem grant_p2_4a_mode3_no_common_limit
   exact grant_p2_2_odd_gap
     c1 grantC2 c3 c4 c5 grantC6 k
 
-/- Complete axiom audit -/
+namespace DecayAudit
+
+noncomputable def alpha1 : ℝ :=
+  Real.arctan ((12 : ℝ) / 5)
+
+noncomputable def beta1c : ℝ :=
+  Real.arctan ((11 : ℝ) / 60)
+
+noncomputable def theta3c : ℝ :=
+  Real.arctan
+    ((5 : ℝ) / (4 * Real.sqrt 6))
+
+theorem alpha_ratio_pos :
+    0 < (12 : ℝ) / 5 := by
+  norm_num
+
+theorem beta_ratio_pos :
+    0 < (11 : ℝ) / 60 := by
+  norm_num
+
+theorem sqrt_six_pos :
+    0 < Real.sqrt (6 : ℝ) := by
+  exact LNZGrant.grant_p2_3_sqrt6_pos
+
+theorem theta_denominator_pos :
+    0 < 4 * Real.sqrt (6 : ℝ) := by
+  exact mul_pos (by norm_num) sqrt_six_pos
+
+theorem theta_ratio_pos :
+    0 < (5 : ℝ) / (4 * Real.sqrt 6) := by
+  exact div_pos
+    (by norm_num)
+    theta_denominator_pos
+
+-- GRANT-P2.4b.1a
+-- Correct Mathlib theorem.
+
+theorem arctan_positive_of_positive
+    (x : ℝ) (hx : 0 < x) :
+    0 < Real.arctan x := by
+  exact Real.arctan_pos.mpr hx
+
+theorem alpha1_pos :
+    0 < alpha1 := by
+  unfold alpha1
+  exact arctan_positive_of_positive
+    _ alpha_ratio_pos
+
+theorem beta1c_pos :
+    0 < beta1c := by
+  unfold beta1c
+  exact arctan_positive_of_positive
+    _ beta_ratio_pos
+
+theorem theta3c_pos :
+    0 < theta3c := by
+  unfold theta3c
+  exact arctan_positive_of_positive
+    _ theta_ratio_pos
+
+theorem all_decay_parameters_positive :
+    0 < alpha1 ∧
+    0 < beta1c ∧
+    0 < theta3c := by
+  exact
+    ⟨alpha1_pos, beta1c_pos, theta3c_pos⟩
+
+end DecayAudit
+
+end LNZGrant
+
+-- Complete axiom audit.
 
 #print axioms LNZGrant.mode3_zero
 #print axioms LNZGrant.mode3_angle_shift
@@ -463,84 +511,6 @@ theorem grant_p2_4a_mode3_no_common_limit
 #print axioms LNZGrant.grant_p2_4a_noncompensation
 #print axioms LNZGrant.grant_p2_4a_mode3_no_common_limit
 
-end LNZGrant
-
-namespace LNZGrant
-
-namespace DecayAudit
-
-/-!
-GRANT-P2.4b.1
-Exact geometric decay parameters.
--/
-
-noncomputable def alpha1 : ℝ :=
-  Real.arctan ((12 : ℝ) / 5)
-
-noncomputable def beta1c : ℝ :=
-  Real.arctan ((11 : ℝ) / 60)
-
-noncomputable def theta3c : ℝ :=
-  Real.arctan
-    ((5 : ℝ) / (4 * Real.sqrt 6))
-
-theorem alpha_ratio_pos :
-    0 < (12 : ℝ) / 5 := by
-  norm_num
-
-theorem beta_ratio_pos :
-    0 < (11 : ℝ) / 60 := by
-  norm_num
-
-theorem sqrt_six_pos :
-    0 < Real.sqrt (6 : ℝ) := by
-  exact LNZGrant.grant_p2_3_sqrt6_pos
-
-theorem theta_denominator_pos :
-    0 < 4 * Real.sqrt (6 : ℝ) := by
-  exact mul_pos (by norm_num) sqrt_six_pos
-
-theorem theta_ratio_pos :
-    0 < (5 : ℝ) / (4 * Real.sqrt 6) := by
-  exact div_pos
-    (by norm_num)
-    theta_denominator_pos
-
-theorem arctan_positive_of_positive
-    (x : ℝ) (hx : 0 < x) :
-    0 < Real.arctan x := by
-  have h := Real.strictMono_arctan hx
-  simpa only [Real.arctan_zero] using h
-
-theorem alpha1_pos :
-    0 < alpha1 := by
-  unfold alpha1
-  exact arctan_positive_of_positive
-    _ alpha_ratio_pos
-
-theorem beta1c_pos :
-    0 < beta1c := by
-  unfold beta1c
-  exact arctan_positive_of_positive
-    _ beta_ratio_pos
-
-theorem theta3c_pos :
-    0 < theta3c := by
-  unfold theta3c
-  exact arctan_positive_of_positive
-    _ theta_ratio_pos
-
-theorem all_decay_parameters_positive :
-    0 < alpha1 ∧
-    0 < beta1c ∧
-    0 < theta3c := by
-  exact
-    ⟨alpha1_pos, beta1c_pos, theta3c_pos⟩
-
-end DecayAudit
-
-end LNZGrant
-
 #print axioms LNZGrant.DecayAudit.alpha_ratio_pos
 #print axioms LNZGrant.DecayAudit.beta_ratio_pos
 #print axioms LNZGrant.DecayAudit.sqrt_six_pos
@@ -551,4 +521,3 @@ end LNZGrant
 #print axioms LNZGrant.DecayAudit.beta1c_pos
 #print axioms LNZGrant.DecayAudit.theta3c_pos
 #print axioms LNZGrant.DecayAudit.all_decay_parameters_positive
-
