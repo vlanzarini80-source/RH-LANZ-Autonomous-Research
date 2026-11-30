@@ -10,7 +10,7 @@ namespace ExponentialDecay
 
 set_option maxHeartbeats 400000
 
--- GRANT-P2.4b.2
+-- GRANT-P2.4b.2a
 -- Exponential Decay Formal Verification
 
 theorem scaled_nat_atTop
@@ -48,6 +48,7 @@ theorem exponential_decay
       (scaled_nat_atTop lam hlam)
 
 -- General bounded modulation.
+-- Explicit majorant prevents metavariable inference errors.
 
 theorem bounded_modulation_decay
     (A lam : ℝ)
@@ -70,21 +71,23 @@ theorem bounded_modulation_decay
       tendsto_const_nhds
     simpa only [mul_zero] using
       hc.mul (exponential_decay lam hlam)
-  apply squeeze_zero_norm
-  · intro n
+
+  have hnorm :
+      ∀ n : ℕ,
+        ‖A * Real.exp (-(lam * (n : ℝ))) * u n‖ ≤
+          |A| * Real.exp (-(lam * (n : ℝ))) := by
+    intro n
     rw [Real.norm_eq_abs, abs_mul, abs_mul,
       abs_of_pos (Real.exp_pos _)]
-    calc
-      |A| * Real.exp (-(lam * (n : ℝ))) *
-          |u n| ≤
-        |A| * Real.exp (-(lam * (n : ℝ))) * 1 :=
-        mul_le_mul_of_nonneg_left
-          (hu n)
-          (mul_nonneg
-            (abs_nonneg A)
-            (Real.exp_pos _).le)
-      _ = _ := mul_one _
-  · exact hbound
+    have h :=
+      mul_le_mul_of_nonneg_left
+        (hu n)
+        (mul_nonneg
+          (abs_nonneg A)
+          (Real.exp_pos (-(lam * (n : ℝ)))).le)
+    simpa only [mul_one] using h
+
+  exact squeeze_zero_norm hnorm hbound
 
 theorem damped_cosine_decay
     (A lam omega phi : ℝ)
