@@ -13,54 +13,68 @@ permissions:
 jobs:
   grant-p0:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install elan
-        shell: bash
+      - name: Verify repository and branch
         run: |
           set -euo pipefail
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-            | sh -s -- -y --default-toolchain none
+          test "$GITHUB_REPOSITORY" = "vlanzarini80-source/RH-LANZ-Autonomous-Research"
+          test "$GITHUB_REF" = "refs/heads/audit/grant-periodicity"
+          test -f GrantMode3.lean
+          test -f GrantDecay.lean
+
+      - name: Install elan
+        run: |
+          set -euo pipefail
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
       - name: Check Lean version
-        shell: bash
         run: |
-          set -euo pipefail
           lean --version
           lake --version
 
       - name: Generate Lake manifest
-        shell: bash
-        run: |
-          set -euo pipefail
-          lake update
-          test -f lake-manifest.json
+        run: lake update
 
       - name: Download Mathlib cache
-        shell: bash
-        run: |
-          set -euo pipefail
-          lake exe cache get
+        run: lake exe cache get
 
       - name: Compile GrantMode3
-        shell: bash
         run: |
           set -euo pipefail
-          lake build GrantMode3
-          lake env lean GrantMode3.lean
+          lake build GrantMode3 2>&1 | tee grant-mode3.log
+
+      - name: Compile GrantDecay
+        run: |
+          set -euo pipefail
+          lake env lean GrantDecay.lean 2>&1 | tee grant-decay.log
 
       - name: Verify no placeholders
-        shell: bash
         run: |
           set -euo pipefail
-          if grep -nE '\b(sorry|admit)\b' GrantMode3.lean; then
-            echo "FORBIDDEN_PLACEHOLDER"
+
+          if grep -nE '\b(sorry|admit)\b' GrantMode3.lean GrantDecay.lean; then
+            echo "PLACEHOLDER_DETECTED"
             exit 1
           fi
-          sha256sum GrantMode3.lean
-          echo "GRANT_P0_COMPILED"
+
+          if grep -n 'sorryAx' grant-mode3.log grant-decay.log; then
+            echo "UNSOUND_AXIOM_DETECTED"
+            exit 1
+          fi
+
+          echo "GRANT_P2_4B_2_AUDIT_PASS"
+
+      - name: Upload audit logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: grant-decay-audit
+          path: |
+            grant-mode3.log
+            grant-decay.log
