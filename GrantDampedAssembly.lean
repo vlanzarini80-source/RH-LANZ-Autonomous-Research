@@ -1,4 +1,3 @@
-
 import Mathlib
 import GrantDecay
 
@@ -31,8 +30,8 @@ theorem harmonicMode_decay
     damped_cosine_decay a lam omega 0 hlam
   have hs :=
     damped_sine_decay b lam omega 0 hlam
-  simpa only [harmonicMode, add_zero] using
-    hc.add hs
+  unfold harmonicMode
+  simpa only [add_zero] using hc.add hs
 
 noncomputable def mode1
     (p1 p2 omega1 : ℝ) (n : ℕ) : ℝ :=
@@ -90,7 +89,8 @@ theorem dampedTotal_decay
   have h1 := mode1_decay p1 p2 omega1
   have h2 := mode2_decay q1 q2 omega2
   have h4 := mode4_decay s1 s2
-  simpa only [dampedTotal, add_zero] using
+  unfold dampedTotal
+  simpa only [add_zero] using
     (h1.add h2).add h4
 
 end DampedAssembly
