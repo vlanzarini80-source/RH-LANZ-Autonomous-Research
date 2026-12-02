@@ -33,7 +33,7 @@ theorem conical_decay
   filter_upwards [conical_eventually_zero g] with n hn
   exact hn.symm
 
-def decimalCorrection : ℝ :=
+noncomputable def decimalCorrection : ℝ :=
   -((60 : ℝ) / 61) / (2 * 12 * 23)
 
 theorem decimal_exact :
