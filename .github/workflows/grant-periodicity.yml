@@ -26,24 +26,21 @@ jobs:
           test "$GITHUB_REPOSITORY" = "vlanzarini80-source/RH-LANZ-Autonomous-Research"
           test "$GITHUB_REF" = "refs/heads/audit/grant-periodicity"
 
-          test -f GrantMode3.lean
-          test -f GrantDecay.lean
-          test -f GrantDampedAssembly.lean
+          for f in GrantMode3 GrantDecay GrantDampedAssembly GrantResidual; do
+            test -f "$f.lean"
+          done
 
           echo "REPOSITORY_ISOLATION_PASS"
 
       - name: Install elan
         run: |
           set -euo pipefail
-
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
       - name: Check Lean version
         run: |
           set -euo pipefail
-
           lean --version
           lake --version
           lean --version | grep -F "4.24.0"
@@ -57,26 +54,26 @@ jobs:
       - name: Compile GrantMode3
         run: |
           set -euo pipefail
-
           lake build GrantMode3 2>&1 | tee grant-mode3.log
-
           test -f .lake/build/lib/lean/GrantMode3.olean
 
       - name: Compile GrantDecay
         run: |
           set -euo pipefail
-
           lake build GrantDecay 2>&1 | tee grant-decay.log
-
           test -f .lake/build/lib/lean/GrantDecay.olean
 
       - name: Compile GrantDampedAssembly
         run: |
           set -euo pipefail
-
           lake build GrantDampedAssembly 2>&1 | tee grant-assembly.log
-
           test -f .lake/build/lib/lean/GrantDampedAssembly.olean
+
+      - name: Compile GrantResidual
+        run: |
+          set -euo pipefail
+          lake build GrantResidual 2>&1 | tee grant-residual.log
+          test -f .lake/build/lib/lean/GrantResidual.olean
 
       - name: Execute explicit axiom audit
         run: |
@@ -86,6 +83,7 @@ jobs:
           import GrantMode3
           import GrantDecay
           import GrantDampedAssembly
+          import GrantResidual
 
           #print axioms LNZGrant.grant_p2_3_physical_odd_gap
           #print axioms LNZGrant.grant_p2_4a_noncompensation
@@ -101,6 +99,19 @@ jobs:
           #print axioms LNZGrant.DampedAssembly.mode2_decay
           #print axioms LNZGrant.DampedAssembly.mode4_decay
           #print axioms LNZGrant.DampedAssembly.dampedTotal_decay
+
+          #print axioms LNZGrant.ResidualAudit.conical_eventually_zero
+          #print axioms LNZGrant.ResidualAudit.conical_decay
+          #print axioms LNZGrant.ResidualAudit.decimal_exact
+          #print axioms LNZGrant.ResidualAudit.decimal_negative
+          #print axioms LNZGrant.ResidualAudit.baseline_not_half
+          #print axioms LNZGrant.ResidualAudit.residual_limit
+          #print axioms LNZGrant.ResidualAudit.odd_one_atTop
+          #print axioms LNZGrant.ResidualAudit.odd_three_atTop
+          #print axioms LNZGrant.ResidualAudit.convergent_residual_gap
+          #print axioms LNZGrant.ResidualAudit.assembled_gap_limit
+          #print axioms LNZGrant.ResidualAudit.assembled_no_common_limit
+          #print axioms LNZGrant.ResidualAudit.residual_model_no_common_limit
           EOF
 
           lake env lean GrantAxiomAudit.lean 2>&1 | tee grant-axioms.log
@@ -113,18 +124,13 @@ jobs:
             GrantMode3.lean \
             GrantDecay.lean \
             GrantDampedAssembly.lean \
+            GrantResidual.lean \
             GrantAxiomAudit.lean; then
-
             echo "PLACEHOLDER_DETECTED"
             exit 1
           fi
 
-          if grep -n 'sorryAx' \
-            grant-mode3.log \
-            grant-decay.log \
-            grant-assembly.log \
-            grant-axioms.log; then
-
+          if grep -n 'sorryAx' grant-*.log; then
             echo "UNSOUND_AXIOM_DETECTED"
             exit 1
           fi
@@ -145,20 +151,34 @@ jobs:
               "Quot.sound",
           }
 
+          source = Path("GrantAxiomAudit.lean").read_text()
+
+          expected = set(re.findall(
+              r"^#print axioms\s+(\S+)",
+              source,
+              flags=re.M,
+          ))
+
           entries = re.findall(
-              r"'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]",
+              r"'([^']+)'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",
               log,
               flags=re.S,
           )
 
-          if len(entries) != 12:
+          if len(expected) != 24:
+              raise SystemExit("INVALID_AUDIT_MANIFEST")
+
+          if len(entries) != len(expected):
               raise SystemExit(
-                  f"INCOMPLETE_AXIOM_AUDIT: {len(entries)}/12"
+                  f"INCOMPLETE_AXIOM_AUDIT: {len(entries)}/{len(expected)}"
               )
 
           names = set()
 
           for theorem, raw_axioms in entries:
+              if theorem in names:
+                  raise SystemExit("DUPLICATE_AUDIT_ENTRY")
+
               names.add(theorem)
 
               axioms = {
@@ -176,17 +196,17 @@ jobs:
 
               print(f"AXIOM_AUDIT_PASS: {theorem}")
 
-          if len(names) != 12:
-              raise SystemExit("DUPLICATE_AUDIT_ENTRIES")
+          if names != expected:
+              raise SystemExit("AUDIT_THEOREM_MISMATCH")
 
           required = (
-              "LNZGrant.DampedAssembly.dampedTotal_decay"
+              "LNZGrant.ResidualAudit.residual_model_no_common_limit"
           )
 
           if required not in names:
               raise SystemExit("FINAL_THEOREM_MISSING")
 
-          print("GRANT_P2_4B_3A_AUDIT_PASS")
+          print("GRANT_P2_4C_1_AXIOM_AUDIT_PASS")
           PY
 
       - name: Record source integrity
@@ -202,6 +222,7 @@ jobs:
             GrantMode3.lean \
             GrantDecay.lean \
             GrantDampedAssembly.lean \
+            GrantResidual.lean \
             GrantAxiomAudit.lean \
             > grant-sha256.log
 
@@ -211,7 +232,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: grant-p2-4b-3a-audit
+          name: grant-p2-4c-1-audit
           path: |
             grant-*.log
             GrantAxiomAudit.lean
